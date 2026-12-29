@@ -1,0 +1,51 @@
+flowchart TD
+    A(["Mulai Semester"]) --> SA1
+
+    subgraph SA["Admin / Super User: Persiapan & Sinkron Dapodik Siswa"]
+        SA1["Tarik Web Service / Impor Excel Peserta Didik Dapodik"] --> SA2["Staging, Preview Diff & Upsert WARGA_BELAJAR<br/>Auto-provision akun & soft-deactivation siswa keluar"]
+        SA2 --> SA3["Kelola Tahun Ajaran, Semester, Paket A/B/C, Kelas,<br/>akun Guru, dan CRUD Master Mata Pelajaran"]
+        SA3 --> SA4["Tempatkan Siswa ke Kelas & Tunjuk Mapel ke Guru Pengampu"]
+    end
+
+    SA4 --> LOGIN["Guru dan Siswa login<br/>validasi akun aktif & peran"]
+
+    subgraph GR["Guru: Kelola Isi Mapel & Pembelajaran"]
+        G0["Edit isi mapel kelas: deskripsi, silabus & struktur Modul"]
+        G1["Buat pertemuan SKK & buka kode/QR absen"]
+        G2["CRUD & terbitkan materi + notifikasi"]
+        G3["CRUD tugas, kuis & ujian + butir soal"]
+        P0["Verifikasi Izin/Sakit, pantau kehadiran<br/>& akses materi; balas diskusi"]
+    end
+
+    subgraph SW["Siswa: Belajar & Evaluasi"]
+        S1["Absen mandiri atau ajukan Izin/Sakit"]
+        S2["Buka materi tercatat & diskusi"]
+        S3["Kerjakan tugas, kuis & ujian"]
+    end
+
+    LOGIN --> G0
+    G0 --> G1 --> S1 --> P0
+    G0 --> G2 --> S2 --> P0
+    G0 --> G3 --> S3
+
+    S3 --> P1["Guru periksa tugas & koreksi esai ujian/kuis"]
+    P1 -. Tugas dikembalikan + batas revisi .-> S3
+
+    P0 --> LOOP{"Masih ada modul atau<br/>pertemuan di semester ini?"}
+    P1 --> LOOP
+    LOOP -- Ya, lanjut pertemuan/modul --> G1
+
+    subgraph PN["Penilaian, Publikasi & Tutup Semester"]
+        P2["Tarik otomatis nilai kehadiran, tugas, kuis & ujian;<br/>isi UTS/UAS sesuai bobot & KKM/KKTP"]
+        P3["Validasi 0-100, NULL susulan<br/>& simpan versi lembar nilai"]
+        P4["Finalisasi & kunci lembar nilai"]
+        P5["Publikasikan nilai ke Portal Siswa &<br/>ekspor PDF / format e-Rapor Kesetaraan"]
+        P6{"Ada koreksi<br/>pasca-kunci?"}
+        P7["Pengajuan buka kunci ke Admin/Kepala PKBM;<br/>revisi tercatat di riwayat nilai"]
+        P8["Admin tutup & arsipkan semester berjalan"]
+    end
+
+    LOOP -- Tidak, akhir semester --> P2
+    P2 --> P3 --> P4 --> P5 --> P6
+    P6 -- Ya --> P7 --> P3
+    P6 -- Tidak --> P8 --> Z(["Selesai / Siap Semester Berikutnya"])

@@ -1,0 +1,61 @@
+flowchart TD
+    A(["Mulai"]) --> B["Admin / Super User atau Kepala PKBM login<br/>PENGGUNA"]
+    B --> C{"Akun valid, aktif,<br/>dan peran sesuai?"}
+    C -- Tidak --> B
+    C -- Ya --> R0{"Peran pengguna?"}
+
+    R0 -- Kepala PKBM --> KP["Tinjau laporan akademik, status e-Rapor,<br/>dan setujui buka kunci nilai<br/>LEMBAR_NILAI, DOKUMEN_CETAK, LOG_AKTIVITAS"] --> M
+
+    R0 -- Admin / Super User --> D{"Pilih menu"}
+
+    D -- Sinkron Dapodik Siswa --> S0{"Metode sinkronisasi?"}
+    S0 -- Web Service Lokal --> S1["Tarik data Peserta Didik via Token/Agent<br/>getPesertaDidik"]
+    S0 -- Impor Excel .xlsx --> S2["Unggah file daftar Peserta Didik Dapodik"]
+    S1 --> S3["Validasi format & muat ke staging<br/>STAGING_DAPODIK_SISWA"]
+    S2 --> S3
+    S3 --> S4{"Format valid?"}
+    S4 -- Tidak --> S5["Tampilkan error per baris & catat log<br/>LOG_SINKRONISASI_DAPODIK"] --> M
+    S4 -- Ya --> S6["Tampilkan Preview Diff siswa<br/>baru, update profil, lulus/mutasi/keluar"]
+    S6 --> S7{"Konfirmasi terapkan?"}
+    S7 -- Tidak --> M
+    S7 -- Ya --> S8["Upsert data siswa via UUID/NISN Dapodik<br/>WARGA_BELAJAR"]
+    S8 --> S9["Auto-provision akun siswa baru<br/>& unduh rekap kredensial massal<br/>PENGGUNA"]
+    S9 --> S10["Soft-deactivation siswa lulus/mutasi/keluar<br/>tanpa hapus histori presensi & nilai<br/>PENGGUNA, WARGA_BELAJAR"]
+    S10 --> S11["Catat ringkasan sinkronisasi<br/>LOG_SINKRONISASI_DAPODIK"] --> L
+
+    D -- Tahun Ajaran & Kelas --> E["Kelola Tahun Ajaran, Semester,<br/>Program Paket A/B/C, dan Kelas/Rombel<br/>TAHUN_AJARAN, SEMESTER, PROGRAM, KELAS"] --> L
+
+    D -- Kelola Mapel CRUD --> MP0{"Pilih aksi Mapel?"}
+    MP0 -- Tambah Mapel --> MP1["Input kode, nama mapel, Program Paket A/B/C,<br/>dan bobot SKK<br/>MATA_PELAJARAN"] --> L
+    MP0 -- Edit Mapel --> MP2["Ubah data master mapel<br/>MATA_PELAJARAN"] --> L
+    MP0 -- Hapus Mapel --> MP3{"Mapel sudah dipakai<br/>di KELAS_MAPEL?"}
+    MP3 -- Tidak --> MP4["Hapus permanen master mapel<br/>MATA_PELAJARAN"] --> L
+    MP3 -- Ya --> MP5["Soft-delete / nonaktifkan mapel<br/>histori kelas & nilai tetap aman<br/>MATA_PELAJARAN"] --> L
+
+    D -- Tunjuk Mapel ke Guru --> I0["Pilih Semester, Kelas, dan Mapel<br/>untuk dibuka atau dikelola<br/>KELAS_MAPEL"]
+    I0 --> I1["Pilih Guru untuk ditunjuk ke mapel tersebut<br/>GURU"]
+    I1 --> I2{"Sudah ada guru pengampu aktif<br/>di kelas-mapel ini?"}
+    I2 -- Tidak --> I3["Simpan penunjukan guru pengampu<br/>PENGAMPU"] --> L
+    I2 -- Ya --> I4{"Tambah Co-Tutor<br/>atau Ganti Guru?"}
+    I4 -- Co-Tutor --> I3
+    I4 -- Ganti Guru --> I5["Tutup periode guru lama & aktifkan guru baru<br/>materi, tugas & nilai kelas tetap utuh<br/>PENGAMPU"] --> L
+
+    D -- Kelola Akun --> F0{"Aksi akun?"}
+    F0 -- Buat akun lokal --> F["Buat akun Admin, Kepala PKBM, Guru,<br/>atau siswa manual pending-sync"]
+    F --> F1{"Username sudah dipakai?"}
+    F1 -- Ya --> F
+    F1 -- Tidak --> F2["Simpan akun & lengkapi profil<br/>PENGGUNA, GURU, WARGA_BELAJAR"] --> L
+    F0 -- Kelola / Reset --> G["Ubah data/peran, reset password,<br/>aktifkan atau nonaktifkan akun<br/>PENGGUNA"] --> L
+
+    D -- Penempatan Siswa --> H["Pilih siswa hasil sync/filter rombel Dapodik<br/>dan tentukan Kelas tujuan"]
+    H --> H1{"Sudah aktif di kelas reguler<br/>lain pada semester ini?"}
+    H1 -- Ya --> H2["Nonaktifkan keanggotaan lama & aktifkan baru<br/>ANGGOTA_KELAS"] --> L
+    H1 -- Tidak --> H3["Simpan penempatan siswa ke kelas<br/>ANGGOTA_KELAS"] --> L
+
+    D -- Semester & Nilai --> T["Eksekusi buka kunci nilai disetujui atau<br/>tutup & arsipkan semester berjalan<br/>SEMESTER, LEMBAR_NILAI"] --> L
+
+    D -- Lihat Log --> J["Tinjau riwayat aktivitas & sinkronisasi<br/>LOG_AKTIVITAS, LOG_SINKRONISASI_DAPODIK"] --> M
+
+    L["Catat aktivitas<br/>LOG_AKTIVITAS"] --> M{"Menu lain?"}
+    M -- Ya --> R0
+    M -- Tidak --> N(["Logout"])

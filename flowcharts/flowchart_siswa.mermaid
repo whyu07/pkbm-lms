@@ -1,0 +1,68 @@
+flowchart TD
+    A(["Mulai"]) --> B["Siswa login via NISN atau Username<br/>PENGGUNA"]
+    B --> C{"Akun valid, aktif,<br/>dan peran SISWA?"}
+    C -- Tidak --> B
+    C -- Ya --> E["Pilih semester & mapel di rombel aktif<br/>PROGRAM, SEMESTER, ANGGOTA_KELAS, KELAS_MAPEL"]
+    E --> E1["Tampilkan dashboard & notifikasi<br/>NOTIFIKASI"]
+    E1 --> F{"Pilih menu"}
+
+    F -- Absensi --> G["Pilih pertemuan (Tatap Muka/Tutorial/Mandiri)<br/>PERTEMUAN"]
+    G --> G0{"Pilih aksi absen"}
+    G0 -- Hadir mandiri --> G1{"Waktu absen dibuka?"}
+    G1 -- Tidak --> G2["Absen ditolak"]
+    G1 -- Ya --> G3{"Kode/QR absen benar<br/>atau tidak dipakai?"}
+    G3 -- Tidak --> G2
+    G3 -- Ya --> G4{"Sudah tercatat absen?"}
+    G4 -- Ya --> G5["Tampilkan status absen"]
+    G4 -- Tidak --> G6["Simpan HADIR, metode MANDIRI<br/>PRESENSI"]
+    G0 -- Ajukan Izin/Sakit --> G7["Isi alasan & unggah surat keterangan<br/>PRESENSI, LAMPIRAN"]
+    G7 --> G8["Simpan status MENUNGGU_VERIFIKASI<br/>kirim notifikasi ke guru"]
+
+    F -- Materi & Modul --> H["Pilih modul & buka materi terbit<br/>MODUL, MATERI, LAMPIRAN"]
+    H --> H1["Catat waktu & progres akses<br/>AKSES_MATERI"]
+    H1 --> H2{"Ada pertanyaan?"}
+    H2 -- Ya --> H3["Kirim komentar di diskusi materi<br/>DISKUSI"] --> Z
+    H2 -- Tidak --> Z
+
+    F -- Tugas --> I["Pilih modul & baca instruksi tugas<br/>MODUL, TUGAS"]
+    I --> I0{"Status kiriman?"}
+    I0 -- Dinilai --> I8["Lihat skor dan komentar guru<br/>PENGUMPULAN"]
+    I0 -- Menunggu penilaian --> I9["Tampilkan status sudah dikumpulkan<br/>PENGUMPULAN"]
+    I0 -- Dikembalikan revisi --> IR{"Batas waktu revisi<br/>masih berlaku?"}
+    IR -- Tidak --> I6["Kiriman atau revisi ditolak"]
+    IR -- Ya --> I1["Tulis jawaban atau unggah file"]
+    I0 -- Belum kumpul --> I3{"Lewat tenggat awal?"}
+    I3 -- Tidak --> I1
+    I3 -- Ya --> I4{"Boleh terlambat?"}
+    I4 -- Tidak --> I6
+    I4 -- Ya --> I1
+    I1 --> I2{"Jenis dan ukuran<br/>file sesuai?"}
+    I2 -- Tidak --> I1
+    I2 -- Ya --> I5["Simpan kiriman, status MENUNGGU_PENILAIAN<br/>PENGUMPULAN, LAMPIRAN"]
+
+    F -- Ujian & Kuis --> U["Pilih Kuis/Formatif/UTS/UAS terbit<br/>UJIAN"]
+    U --> U1{"Dalam jadwal dan<br/>sisa percobaan > 0?"}
+    U1 -- Tidak --> U2["Lihat riwayat percobaan, skor,<br/>dan pembahasan jika diizinkan<br/>JAWABAN_UJIAN, DETAIL_JAWABAN_UJIAN"]
+    U1 -- Ya --> U3["Mulai sesi percobaan & timer berjalan<br/>JAWABAN_UJIAN"]
+    U3 --> U4["Isi jawaban PG/Benar-Salah/Esai<br/>auto-save per soal<br/>DETAIL_JAWABAN_UJIAN"]
+    U4 --> U5["Kirim jawaban atau auto-submit<br/>saat durasi habis"]
+    U5 --> U6{"Ada soal Esai?"}
+    U6 -- Tidak --> U7["Auto-grade selesai; tampilkan skor<br/>jika diizinkan guru<br/>JAWABAN_UJIAN"]
+    U6 -- Ya --> U8["Auto-grade PG tersimpan;<br/>status MENUNGGU_KOREKSI_GURU<br/>JAWABAN_UJIAN"]
+
+    F -- Rekap & Nilai --> R["Lihat rekap kehadiran, progres SKK,<br/>dan nilai akhir terpublikasi<br/>PRESENSI, AKSES_MATERI, LEMBAR_NILAI, NILAI"]
+
+    G2 --> Z{"Menu lain?"}
+    G5 --> Z
+    G6 --> Z
+    G8 --> Z
+    I6 --> Z
+    I8 --> Z
+    I9 --> Z
+    I5 --> Z
+    U2 --> Z
+    U7 --> Z
+    U8 --> Z
+    R --> Z
+    Z -- Ya --> F
+    Z -- Tidak --> Y(["Logout"])

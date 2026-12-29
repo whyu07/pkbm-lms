@@ -1,0 +1,99 @@
+flowchart TD
+    A(["Mulai"]) --> B["Guru login via NUPTK, Email, atau Username<br/>PENGGUNA"]
+    B --> C{"Akun valid, aktif,<br/>dan peran GURU?"}
+    C -- Tidak --> B
+    C -- Ya --> D["Tampilkan daftar Kelas & Mapel yang ditunjuk Admin<br/>SEMESTER, KELAS, KELAS_MAPEL, PENGAMPU aktif"]
+    D --> D1{"Ada mapel yang<br/>ditugaskan?"}
+    D1 -- Tidak --> D2["Tampilkan info belum ada penugasan mapel<br/>hubungi Admin"] --> Q
+    D1 -- Ya --> D3["Pilih salah satu Kelas-Mapel"]
+    D3 --> E{"Pilih kegiatan"}
+
+    E -- Isi Mapel & Materi --> G0{"Pilih aksi isi mapel"}
+    G0 -- Edit info isi mapel --> GM["Edit deskripsi pembelajaran, capaian belajar,<br/>silabus, dan catatan mapel khusus kelas ini<br/>master MATA_PELAJARAN tetap terkunci milik Admin<br/>KELAS_MAPEL"]
+    G0 -- Kelola Modul CRUD --> GMOD["Tambah, edit, urutkan, atau hapus aman modul SKK<br/>MODUL"]
+    G0 -- Tambah / Edit Materi --> G["Buat atau ubah isi materi pembelajaran,<br/>tautan video/referensi, dan lampiran<br/>MATERI, LAMPIRAN"]
+    G --> G1{"Status publikasi?"}
+    G1 -- Draf / Terjadwal / Arsip --> G2["Simpan perubahan tanpa notifikasi<br/>MATERI"]
+    G1 -- Terbit --> G3["Terbitkan materi & kirim notifikasi siswa<br/>MATERI, NOTIFIKASI"]
+    G0 -- Hapus Materi --> GD{"Sudah pernah diakses<br/>atau ada diskusi siswa?"}
+    GD -- Tidak --> GD1["Hapus permanen materi & lampiran<br/>MATERI, LAMPIRAN"]
+    GD -- Ya --> GD2["Soft-delete / arsipkan materi<br/>histori AKSES_MATERI tetap aman<br/>MATERI"]
+    G0 -- Pantau akses & diskusi --> G4["Lihat log akses materi siswa & balas diskusi<br/>AKSES_MATERI, DISKUSI"]
+
+    E -- Absensi --> F0{"Pilih aksi absensi"}
+    F0 -- Kelola pertemuan --> F["Buat/edit/hapus pertemuan, moda SKK,<br/>jadwal, dan atur kode atau QR absen<br/>PERTEMUAN"]
+    F0 -- Pantau & verifikasi --> F1["Pantau daftar hadir, verifikasi Izin/Sakit,<br/>koreksi manual, atau tutup sesi<br/>PRESENSI"]
+
+    E -- Tugas --> H0{"Pilih aksi tugas"}
+    H0 -- Buat / Edit tugas --> H["Buat atau edit tugas per modul, tenggat,<br/>aturan terlambat, lampiran, status Draf/Terbit<br/>TUGAS, LAMPIRAN, NOTIFIKASI"]
+    H0 -- Hapus tugas --> HD{"Sudah ada kiriman<br/>dari siswa?"}
+    HD -- Tidak --> HD1["Hapus permanen tugas<br/>TUGAS, LAMPIRAN"]
+    HD -- Ya --> HD2["Soft-delete / arsipkan tugas<br/>TUGAS"]
+    H0 -- Periksa kiriman --> H1["Pilih tugas & periksa kiriman siswa<br/>PENGUMPULAN"]
+    H1 --> H2{"Perlu diperbaiki?"}
+    H2 -- Ya --> H3["Kembalikan dengan komentar & batas revisi<br/>PENGUMPULAN, NOTIFIKASI"]
+    H2 -- Tidak --> H4["Beri skor & komentar, status DINILAI<br/>PENGUMPULAN, NOTIFIKASI"]
+
+    E -- Ujian & Kuis --> U0{"Pilih aksi ujian/kuis"}
+    U0 -- Buat / Edit paket --> U1["Buat atau edit Kuis/Formatif/UTS/UAS:<br/>mode Daring/Luring, jadwal, durasi,<br/>acak soal, maks percobaan<br/>UJIAN"]
+    U1 --> U1A{"Mode Daring?"}
+    U1A -- Tidak / Luring --> U1B["Simpan jadwal ujian luring<br/>UJIAN"]
+    U1A -- Ya / Daring --> U2["Kelola butir soal CRUD:<br/>PG, Benar/Salah, Esai, bobot poin,<br/>kunci jawaban, lampiran gambar<br/>SOAL_UJIAN, OPSI_JAWABAN, LAMPIRAN"]
+    U2 --> U3{"Terbitkan sekarang?"}
+    U3 -- Draf --> U3A["Simpan sebagai Draf<br/>UJIAN"]
+    U3 -- Terbit --> U3B["Validasi minimal 1 soal & kunci,<br/>terbitkan & kirim notifikasi<br/>UJIAN, NOTIFIKASI"]
+
+    U0 -- Hapus ujian/kuis --> UD{"Sudah ada siswa<br/>yang mengerjakan?"}
+    UD -- Tidak --> UD1["Hapus permanen paket & soal<br/>UJIAN, SOAL_UJIAN, OPSI_JAWABAN"]
+    UD -- Ya --> UD2["Soft-delete / arsipkan ujian/kuis<br/>histori nilai tetap aman<br/>UJIAN"]
+
+    U0 -- Pantau & Koreksi --> U4{"Mode ujian?"}
+    U4 -- Luring --> U5["Input atau impor skor ujian luring<br/>JAWABAN_UJIAN"]
+    U4 -- Daring --> U6["Pantau hasil auto-grade PG/Benar-Salah<br/>& koreksi manual jawaban Esai<br/>JAWABAN_UJIAN, DETAIL_JAWABAN_UJIAN"]
+    U6 --> U7["Finalisasi skor percobaan & kirim notifikasi<br/>JAWABAN_UJIAN, NOTIFIKASI"]
+
+    E -- Penilaian --> I["Buka atau buat lembar nilai per kelas-mapel<br/>LEMBAR_NILAI"]
+    I --> I1{"Lembar nilai<br/>sudah dikunci?"}
+    I1 -- Ya --> I2{"Aksi pada nilai terkunci?"}
+    I2 -- Cetak / Ekspor --> M2["Cetak PDF resmi atau ekspor format e-Rapor<br/>DOKUMEN_CETAK"]
+    I2 -- Ajukan koreksi --> I3["Ajukan buka kunci ke Admin atau Kepala PKBM<br/>LOG_AKTIVITAS"]
+
+    I1 -- Belum --> J["Atur bobot Kehadiran/Tugas/Kuis/UTS/UAS & KKM;<br/>tarik otomatis nilai tugas, kuis, ujian, kehadiran;<br/>lengkapi skor manual jika ada<br/>NILAI"]
+    J --> K{"Nilai terisi valid 0-100?<br/>NULL diizinkan untuk susulan"}
+    K -- Tidak --> J
+    K -- Ya --> L["Simpan draf lembar nilai, versi naik<br/>LEMBAR_NILAI, NILAI, RIWAYAT_NILAI"]
+    L --> L1{"Finalisasi & kunci nilai?"}
+    L1 -- Belum --> M1["Cetak draf PDF sementara<br/>DOKUMEN_CETAK"]
+    M1 --> N{"Ada koreksi draf?"}
+    N -- Ya --> O["Ubah, hapus, atau pulihkan nilai<br/>RIWAYAT_NILAI"] --> K
+    N -- Tidak --> P
+
+    L1 -- Ya --> L2{"Semua siswa aktif<br/>sudah terisi nilai?"}
+    L2 -- Tidak --> J
+    L2 -- Ya --> L3["Kunci lembar nilai & publikasikan ke siswa<br/>LEMBAR_NILAI, NOTIFIKASI"] --> M2
+
+    GM --> P{"Kegiatan lain?"}
+    GMOD --> P
+    G2 --> P
+    G3 --> P
+    GD1 --> P
+    GD2 --> P
+    G4 --> P
+    F --> P
+    F1 --> P
+    H --> P
+    HD1 --> P
+    HD2 --> P
+    H3 --> P
+    H4 --> P
+    U1B --> P
+    U3A --> P
+    U3B --> P
+    UD1 --> P
+    UD2 --> P
+    U5 --> P
+    U7 --> P
+    I3 --> P
+    M2 --> P
+    P -- Ya --> E
+    P -- Tidak --> Q(["Logout"])
